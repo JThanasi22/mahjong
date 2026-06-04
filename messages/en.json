@@ -1,0 +1,77 @@
+{
+  "common": {
+    "loadingPage": "Loading..."
+  },
+  "app": {
+    "title": "Albanian Mahjong",
+    "tagline": "Classic mahjong solitaire"
+  },
+  "nav": {
+    "home": "Home",
+    "play": "Play",
+    "leaderboard": "Leaderboard",
+    "profile": "Profile",
+    "settings": "Settings"
+  },
+  "tiers": {
+    "beginner": "Beginner",
+    "normal": "Normal",
+    "hard": "Hard",
+    "very_hard": "Very hard",
+    "select": "Choose difficulty",
+    "tileCount": "{count} tiles"
+  },
+  "game": {
+    "points": "Points",
+    "level": "Level",
+    "pause": "Pause",
+    "resume": "Resume",
+    "hint": "Hint",
+    "restart": "Restart",
+    "newLevel": "New level",
+    "win": "You win!",
+    "wonPoints": "You earned {points} points",
+    "stuck": "No valid moves left",
+    "tilesLeft": "{count} tiles remaining",
+    "loading": "Loading..."
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "guest": "Play as guest",
+    "guestHint": "Progress is saved on this device",
+    "leaderboardCta": "Sign in for the leaderboard",
+    "mergeSuccess": "Progress merged with your account"
+  },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "rank": "Rank",
+    "player": "Player",
+    "points": "Points",
+    "empty": "No players yet",
+    "you": "You"
+  },
+  "profile": {
+    "title": "Profile",
+    "totalPoints": "Total points",
+    "levelsCompleted": "Levels completed",
+    "guestTitle": "Guest",
+    "guestDesc": "Create an account to save progress in the cloud"
+  },
+  "home": {
+    "play": "Play",
+    "continue": "Continue",
+    "totalPoints": "Total points: {points}",
+    "install": "Install app"
+  },
+  "offline": {
+    "banner": "You are offline — play continues; sync when back online"
+  },
+  "settings": {
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language"
+  }
+}

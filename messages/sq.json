@@ -1,0 +1,77 @@
+{
+  "common": {
+    "loadingPage": "Duke ngarkuar..."
+  },
+  "app": {
+    "title": "Mahjong Shqiptar",
+    "tagline": "Lojë mahjong me temë shqiptare"
+  },
+  "nav": {
+    "home": "Kryefaqja",
+    "play": "Lojë",
+    "leaderboard": "Klasifikimi",
+    "profile": "Profili",
+    "settings": "Cilësimet"
+  },
+  "tiers": {
+    "beginner": "Fillestar",
+    "normal": "Normal",
+    "hard": "Vështirë",
+    "very_hard": "Shumë vështirë",
+    "select": "Zgjidhni nivelin",
+    "tileCount": "{count} pllaka"
+  },
+  "game": {
+    "points": "Pikat",
+    "level": "Niveli",
+    "pause": "Pauzë",
+    "resume": "Vazhdo",
+    "hint": "Ndihmë",
+    "restart": "Rifillo",
+    "newLevel": "Nivel i ri",
+    "win": "Fitore!",
+    "wonPoints": "Fitove {points} pikë",
+    "stuck": "Nuk ka lëvizje të vlefshme",
+    "tilesLeft": "{count} pllaka të mbetura",
+    "loading": "Duke ngarkuar..."
+  },
+  "auth": {
+    "signIn": "Hyr",
+    "signUp": "Regjistrohu",
+    "signOut": "Dil",
+    "guest": "Luaj si mysafir",
+    "guestHint": "Progresi ruhet në pajisjen tuaj",
+    "leaderboardCta": "Hyni për klasifikimin",
+    "mergeSuccess": "Progresi u bashkua me llogarinë"
+  },
+  "leaderboard": {
+    "title": "Klasifikimi",
+    "rank": "Renditja",
+    "player": "Lojtari",
+    "points": "Pikat",
+    "empty": "Ende nuk ka lojtarë",
+    "you": "Ju"
+  },
+  "profile": {
+    "title": "Profili",
+    "totalPoints": "Pikat totale",
+    "levelsCompleted": "Nivelet e përfunduara",
+    "guestTitle": "Mysafir",
+    "guestDesc": "Krijoni llogari për të ruajtur progresin në cloud"
+  },
+  "home": {
+    "play": "Lojë",
+    "continue": "Vazhdo",
+    "totalPoints": "Pikat totale: {points}",
+    "install": "Instalo aplikacionin"
+  },
+  "offline": {
+    "banner": "Jeni offline — loja vazhdon, sinkronizimi kur ktheheni online"
+  },
+  "settings": {
+    "theme": "Tema",
+    "themeLight": "E bardhë",
+    "themeDark": "E errët",
+    "language": "Gjuha"
+  }
+}
