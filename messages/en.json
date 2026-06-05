@@ -33,7 +33,13 @@
     "wonPoints": "You earned {points} points",
     "stuck": "No valid moves left",
     "tilesLeft": "{count} tiles remaining",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "praise": {
+      "nice": "Nice!",
+      "great": "Great!",
+      "amazing": "Amazing!",
+      "unstoppable": "Unstoppable!"
+    }
   },
   "auth": {
     "signIn": "Sign in",

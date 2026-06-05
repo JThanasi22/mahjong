@@ -33,7 +33,13 @@
     "wonPoints": "Fitove {points} pikë",
     "stuck": "Nuk ka lëvizje të vlefshme",
     "tilesLeft": "{count} pllaka të mbetura",
-    "loading": "Duke ngarkuar..."
+    "loading": "Duke ngarkuar...",
+    "praise": {
+      "nice": "Bukur!",
+      "great": "Shkëlqyeshëm!",
+      "amazing": "Mahnitës!",
+      "unstoppable": "Pa ndalur!"
+    }
   },
   "auth": {
     "signIn": "Hyr",

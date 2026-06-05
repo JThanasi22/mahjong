@@ -12,7 +12,15 @@ import {
 import { useRouter } from "@/i18n/navigation";
 import { Board } from "./Board";
 import { GameControlIcon } from "./GameControlIcon";
+import { MatchPraise } from "./MatchPraise";
 import { trySelectPair, getHintPair, isWin } from "@/lib/game/engine";
+import {
+  createMatchStreakState,
+  onInvalidPick,
+  onSuccessfulMatch,
+  resetMatchStreak,
+  type PraiseKey,
+} from "@/lib/game/matchStreak";
 import { generateLevel, newGameSeed } from "@/lib/game/generator";
 import { aspectBucket, estimateAvailableArea } from "@/lib/game/playArea";
 import { calcPoints, getTierConfig } from "@/lib/game/tiers";
@@ -46,7 +54,12 @@ export function GameClient({ tier, initialSeed }: GameClientProps) {
   // Increments on every generated board so <Board> remounts per level and
   // captures a fresh tile size (it stays fixed for the rest of that level).
   const [levelKey, setLevelKey] = useState(0);
+  const [praiseMessage, setPraiseMessage] = useState<string | null>(null);
+  const [praiseToastId, setPraiseToastId] = useState(0);
   const shakeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const praiseHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const matchStreakRef = useRef(createMatchStreakState());
+  const lastPraiseShownAt = useRef(0);
   // Base seed + aspect bucket the current board was generated for, so we can
   // reshape it (regenerate) when the device is rotated to a new orientation.
   const baseSeedRef = useRef(initialSeed ?? "");
@@ -68,6 +81,8 @@ export function GameClient({ tier, initialSeed }: GameClientProps) {
     setStartedAt(Date.now());
     setPaused(false);
     setIsLoading(false);
+    matchStreakRef.current = resetMatchStreak();
+    setPraiseMessage(null);
   }, [tier]);
 
   const loadLevel = useCallback(
@@ -116,6 +131,25 @@ export function GameClient({ tier, initialSeed }: GameClientProps) {
     };
   }, [won, loadLevel]);
 
+  useEffect(() => {
+    return () => {
+      if (praiseHideTimer.current) clearTimeout(praiseHideTimer.current);
+    };
+  }, []);
+
+  const showPraise = useCallback(
+    (key: PraiseKey) => {
+      const now = Date.now();
+      if (now - lastPraiseShownAt.current < 1000) return;
+      lastPraiseShownAt.current = now;
+      setPraiseMessage(t(`praise.${key}`));
+      setPraiseToastId(now);
+      if (praiseHideTimer.current) clearTimeout(praiseHideTimer.current);
+      praiseHideTimer.current = setTimeout(() => setPraiseMessage(null), 1400);
+    },
+    [t]
+  );
+
   const finishGame = useCallback(async () => {
     const durationMs = Date.now() - startedAt;
     const points = calcPoints(tier, durationMs, usedHint);
@@ -134,16 +168,25 @@ export function GameClient({ tier, initialSeed }: GameClientProps) {
       if (paused || won || isLoading) return;
       const result = trySelectPair(tiles, selectedId, id);
       if (result.invalid) {
+        matchStreakRef.current = onInvalidPick();
         if (shakeTimer.current) clearTimeout(shakeTimer.current);
         setShake(true);
         shakeTimer.current = setTimeout(() => setShake(false), 350);
       }
       setSelectedId(result.selectedId);
       if (result.tiles !== tiles) setTiles(result.tiles);
-      if (result.matched) setHintIds(null);
+      if (result.matched) {
+        setHintIds(null);
+        const { state, praiseKey } = onSuccessfulMatch(
+          matchStreakRef.current,
+          Date.now()
+        );
+        matchStreakRef.current = state;
+        if (praiseKey) showPraise(praiseKey);
+      }
       if (isWin(result.tiles)) void finishGame();
     },
-    [paused, won, isLoading, tiles, selectedId, finishGame]
+    [paused, won, isLoading, tiles, selectedId, finishGame, showPraise]
   );
 
   const handleHint = useCallback(() => {
@@ -166,6 +209,7 @@ export function GameClient({ tier, initialSeed }: GameClientProps) {
       <div
         className={`game-play-layout ${shake ? "game-shake" : ""}`}
       >
+        <MatchPraise message={praiseMessage} toastId={praiseToastId} />
         <div className="game-hud">
           <div className="text-sm text-gold/90">
             {isLoading
