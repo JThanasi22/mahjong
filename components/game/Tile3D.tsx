@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { memo, useCallback } from "react";
+import { Z_LIFT, Z_SHIFT_X } from "@/lib/game/boardLayout";
 import { getTileFace } from "@/lib/game/tileThemes";
 import type { TileInstance } from "@/lib/game/types";
 import { TileFaceContent } from "./TileFaceContent";
@@ -32,11 +33,14 @@ function Tile3DInner({
   const face = getTileFace(tile.faceId);
   const w = scale * 2;
   const h = scale * 2.35;
-  const left = originX + (tile.position.x - minX) * scale;
+  // Stacked tiles are drawn up and to the left so each reveals the green edge of
+  // the tile beneath it (see Z_LIFT / Z_SHIFT_X in boardLayout).
+  const left =
+    originX + (tile.position.x - minX) * scale - tile.position.z * scale * Z_SHIFT_X;
   const top =
     originY +
     (tile.position.y - minY) * scale -
-    tile.position.z * scale * 0.55;
+    tile.position.z * scale * Z_LIFT;
 
   const handleClick = useCallback(() => {
     onSelect(tile.id);
@@ -69,8 +73,6 @@ function Tile3DInner({
         >
           <TileFaceContent face={face} />
         </div>
-        <div className="tile-3d-side tile-3d-side-right" />
-        <div className="tile-3d-side tile-3d-side-bottom" />
       </div>
     </motion.button>
   );

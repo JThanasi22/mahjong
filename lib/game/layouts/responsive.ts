@@ -4,20 +4,6 @@ import type { createRng } from "../rng";
 
 type Rng = ReturnType<typeof createRng>;
 
-// How many stacked layers each tier gets. Harder tiers build taller mounds.
-const DEPTH_BY_TIER: Record<Tier, number> = {
-  beginner: 2,
-  normal: 3,
-  hard: 3,
-  very_hard: 4,
-};
-
-// Fraction of the tile budget placed on the flat base layer; the rest forms the
-// stacked mounds. Tuned so the base rectangle dominates and reads as a board.
-const BASE_FRACTION = 0.58;
-// Each mound layer aims for this fraction of the layer directly below it.
-const LAYER_FALLOFF = 0.55;
-
 const keyXY = (p: { x: number; y: number }) => `${p.x},${p.y}`;
 
 function neighborsXY(p: Position): Array<{ x: number; y: number }> {
@@ -81,7 +67,43 @@ function growBlob(cells: Position[], want: number, rng: Rng): Position[] {
   return cells.filter((c) => chosen.has(keyXY(c)));
 }
 
-// Force the layout to exactly `target` tiles. Over-budget: drop the highest-z
+// Grow `peaks` separate connected mounds that together total ~`want` cells.
+// Each peak is a blob grown from the cells not yet used by earlier peaks, so the
+// layer becomes several distinct hills instead of one smooth dome — harder tiers
+// read as more complex terrain. Falls back to a single blob when peaks <= 1.
+function growPeaks(
+  cells: Position[],
+  want: number,
+  peaks: number,
+  rng: Rng
+): Position[] {
+  if (peaks <= 1 || want >= cells.length) return growBlob(cells, want, rng);
+
+  const chosen: Position[] = [];
+  const used = new Set<string>();
+  let remaining = want;
+  let pool = cells.slice();
+
+  for (let p = 0; p < peaks && remaining > 0 && pool.length > 0; p++) {
+    // Last peak takes whatever is left; earlier peaks take an even share.
+    const share =
+      p === peaks - 1
+        ? remaining
+        : Math.max(2, Math.round(remaining / (peaks - p)));
+    const blob = growBlob(pool, Math.min(share, pool.length), rng);
+    for (const c of blob) {
+      chosen.push(c);
+      used.add(keyXY(c));
+    }
+    remaining -= blob.length;
+    pool = pool.filter((c) => !used.has(keyXY(c)));
+  }
+
+  return chosen;
+}
+
+// Force the layout to exactly `target` tiles. Over-budget (only minor rounding,
+// since layers are capped by the remaining budget below): drop the highest-z
 // tiles (removing a top tile never unsupports anything). Under-budget: extend
 // the flat base outward (added cells are uncovered ground = always valid).
 function fitCount(positions: Position[], target: number): Position[] {
@@ -120,35 +142,53 @@ function fitCount(positions: Position[], target: number): Position[] {
 }
 
 // Build a random, depth-bearing board whose base rectangle is shaped to the
-// play-area aspect ratio so the renderer fills both axes. Seeded via `rng`.
+// play-area aspect ratio so the renderer fills both axes. The tier config drives
+// how complex the structure is: base size, how much each layer covers the one
+// below, how many separate peaks, and how tall it may grow. Seeded via `rng`.
+//
+// Tiles are consumed bottom-up against the tier's budget (`tileCount`): lower
+// layers fill toward their falloff cap before the next layer starts, so the
+// budget is never overshot across layers — the topmost layer takes the leftover
+// and is the only partial one. That keeps `fitCount` from ever decapitating the
+// mound (it only extends the base when the geometry can't stack enough).
 export function buildResponsiveLayout(
   tier: Tier,
   aspect: number,
   rng: Rng
 ): Position[] {
-  const { tileCount } = getTierConfig(tier);
-  const maxLayers = DEPTH_BY_TIER[tier];
+  const cfg = getTierConfig(tier);
+  const target = cfg.tileCount;
 
   // Base rectangle: cols/rows ≈ aspect, cols*rows ≈ baseCount.
-  const baseCount = Math.round(tileCount * BASE_FRACTION);
+  const baseCount = Math.round(target * cfg.baseFraction);
   const safeAspect = Math.max(0.3, Math.min(3, aspect));
   const cols = Math.max(4, Math.round(Math.sqrt(baseCount * safeAspect)));
   const rows = Math.max(4, Math.ceil(baseCount / cols));
 
   const layers: Position[][] = [rect(0, cols, rows)];
+  let placed = layers[0].length;
 
-  for (let z = 1; z < maxLayers; z++) {
+  for (let z = 1; z < cfg.layers; z++) {
+    if (placed >= target) break;
     const eroded = erode(layers[z - 1]);
-    if (eroded.length < 6) break;
+    if (eroded.length < 4) break;
+
+    const remaining = target - placed;
     const want = Math.min(
       eroded.length,
-      Math.round(layers[z - 1].length * LAYER_FALLOFF)
+      Math.round(layers[z - 1].length * cfg.layerFalloff),
+      remaining
     );
     if (want < 2) break;
-    const blob = growBlob(eroded, want, rng);
+
+    // Cap peaks so each has room for a meaningful mound (~a 3x3 footprint).
+    const peaks = Math.min(cfg.peaks, Math.max(1, Math.floor(eroded.length / 9)));
+    const blob = growPeaks(eroded, want, peaks, rng);
     if (blob.length < 2) break;
+
     layers.push(blob.map((p) => ({ x: p.x, y: p.y, z })));
+    placed += blob.length;
   }
 
-  return fitCount(layers.flat(), tileCount);
+  return fitCount(layers.flat(), target);
 }

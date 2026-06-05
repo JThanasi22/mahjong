@@ -1,6 +1,9 @@
-import { findMatchablePair, removeTiles } from "./engine";
-import { isTileFree } from "./geometry";
+import { canMatch, findMatchablePair, removeTiles } from "./engine";
+import { getFreeTiles, isTileFree } from "./geometry";
+import { createRng } from "./rng";
 import type { TileInstance } from "./types";
+
+type Rng = ReturnType<typeof createRng>;
 
 export function greedySolve(tiles: TileInstance[], maxSteps = 500): boolean {
   let state = [...tiles];
@@ -50,6 +53,37 @@ export function dfsSolve(
   return false;
 }
 
+// Simulate a careless player: at each step remove a *random* matchable pair of
+// free tiles. Returns true if the board clears, false if it strands. Run several
+// times, the fraction that strand estimates how punishing a board is — a key
+// difficulty signal (see generator's scoreDifficulty). Unlike greedy/dfs this
+// makes no attempt to play well, which is exactly what we want to measure.
+export function naivePlayoutSolves(tiles: TileInstance[], rng: Rng): boolean {
+  let state = tiles.slice();
+  while (state.length > 0) {
+    const free = getFreeTiles(state);
+    const pairs: [TileInstance, TileInstance][] = [];
+    for (let i = 0; i < free.length; i++) {
+      for (let j = i + 1; j < free.length; j++) {
+        if (canMatch(free[i], free[j])) pairs.push([free[i], free[j]]);
+      }
+    }
+    if (pairs.length === 0) return false;
+    const [a, b] = pairs[rng.int(pairs.length)];
+    state = removeTiles(state, [a.id, b.id]);
+  }
+  return true;
+}
+
+// Boards produced by the generator are solvable *by construction* (it simulates
+// a full solve while assigning faces). This is an independent confirmation:
+// random playouts find a clearing sequence cheaply for the vast majority of
+// solvable boards; a bounded systematic search backs them up for the rare
+// tightly-constrained board where the random walk keeps stranding.
 export function verifySolvable(tiles: TileInstance[]): boolean {
-  return dfsSolve(tiles);
+  const rng = createRng("verify");
+  for (let i = 0; i < 24; i++) {
+    if (naivePlayoutSolves(tiles, rng)) return true;
+  }
+  return dfsSolve(tiles, 12000);
 }

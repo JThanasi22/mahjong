@@ -1,6 +1,11 @@
 import type { TileInstance } from "./types";
 
-const Z_LIFT = 0.55;
+// Per stacked layer, a tile is drawn this much higher (Z_LIFT) and this much to
+// the left (Z_SHIFT_X), both in tile-width units scaled by `scale`. The diagonal
+// offset reveals the tiles beneath so stacking reads clearly. Tile3D applies the
+// same constants when positioning; the metrics/layout below reserve room for it.
+export const Z_LIFT = 0.72;
+export const Z_SHIFT_X = 0.14;
 const TILE_H_UNITS = 2.35;
 
 export type BoardMetrics = {
@@ -38,7 +43,7 @@ export function getBoardMetrics(tiles: TileInstance[]): BoardMetrics | null {
     if (p.y > maxY) maxY = p.y;
     if (p.z > maxZ) maxZ = p.z;
   }
-  const spanX = maxX - minX + 4;
+  const spanX = maxX - minX + 4 + maxZ * Z_SHIFT_X;
   const spanY = maxY - minY + TILE_H_UNITS + maxZ * Z_LIFT;
   return { minX, maxX, minY, maxY, maxZ, spanX, spanY };
 }
@@ -64,7 +69,8 @@ export function computeBoardLayout(
   const minScale = 12;
   scale = Math.max(minScale, Math.min(maxScale, scale));
 
-  const boardW = (metrics.maxX - metrics.minX + 2) * scale;
+  const boardW =
+    (metrics.maxX - metrics.minX + 2) * scale + metrics.maxZ * scale * Z_SHIFT_X;
   const boardH =
     (metrics.maxY - metrics.minY + TILE_H_UNITS) * scale +
     metrics.maxZ * scale * Z_LIFT;
@@ -73,7 +79,9 @@ export function computeBoardLayout(
     scale,
     width: innerW,
     height: innerH,
-    originX: (innerW - boardW) / 2,
+    // Tiles shift left as they stack, so push the origin right by the full shift
+    // to keep the leftmost (highest) tile inside the viewport.
+    originX: (innerW - boardW) / 2 + metrics.maxZ * scale * Z_SHIFT_X,
     originY: (innerH - boardH) / 2 + metrics.maxZ * scale * Z_LIFT * 0.5,
     minX: metrics.minX,
     minY: metrics.minY,
